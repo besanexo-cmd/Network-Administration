@@ -1,0 +1,11 @@
+# secrets - never upload
+gemini.key
+*.key
+*.pfx
+*.cer
+.env
+
+# runtime data
+logs/
+out/
+work/

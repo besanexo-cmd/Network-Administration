@@ -1,0 +1,1 @@
+{"Domain": "bes.ad", "DomainDN": "DC=bes,DC=ad", "NetBIOS": "BES", "ServerIP": "192.168.31.128", "CAName": "BES-Root-CA", "AIHost": "ai.bes.ad", "SitesRoot": "C:\\inetpub\\bes-sites", "OutDir": "C:\\BES-AI\\out", "Model": "gemini-3.1-flash-lite", "Templates": {"WebServer": "BESWebServer", "User": "BESUser", "Computer": "BESComputer"}}

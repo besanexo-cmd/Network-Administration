@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BES AI · Certificate Assistant</title>
+<style>
+  :root{--bg:#0b1220;--panel:#111a2e;--panel2:#16213a;--line:#24314f;--text:#e5ecf6;--muted:#8ea0bf;--accent:#38bdf8;--ok:#34d399;--bad:#f87171;--gold:#fbbf24}
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
+  header{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#22d3ee);display:grid;place-items:center;font-size:20px}
+  header h1{font-size:17px;margin:0}
+  header .sub{font-size:12px;color:var(--muted)}
+  .pill{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .langbtn{cursor:pointer;color:var(--accent);border-color:var(--accent);font:inherit;font-size:12.5px}
+  .tag{font-size:12px;padding:5px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+  .tag.secure{color:var(--ok);border-color:#14532d}
+  main{flex:1;display:flex;min-height:0}
+  aside{width:270px;padding:16px;border-inline-end:1px solid var(--line);background:var(--panel);overflow:auto}
+  aside h3{font-size:12px;color:var(--muted);margin:14px 0 8px;font-weight:600}
+  .q{display:block;width:100%;text-align:start;margin:0 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font:inherit;font-size:13.5px}
+  .q:hover{border-color:var(--accent)}
+  .q small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+  .side-links a{display:block;color:var(--accent);font-size:13px;margin:6px 0;text-decoration:none}
+  section.chat{flex:1;display:flex;flex-direction:column;min-width:0}
+  #log{flex:1;overflow:auto;padding:22px 26px}
+  .msg{max-width:780px;margin:0 0 16px;padding:12px 16px;border-radius:14px;line-height:1.65;white-space:normal;word-wrap:break-word}
+  .user{margin-inline-start:auto;background:#0c4a6e;border:1px solid #075985}
+  .bot{background:var(--panel);border:1px solid var(--line)}
+  .bot code{background:#0b1220;padding:1px 6px;border-radius:6px;direction:ltr;unicode-bidi:embed}
+  .steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+  .step{font-size:12px;padding:3px 9px;border-radius:99px;background:#0b1220;border:1px solid var(--line)}
+  .step.ok{color:var(--ok)} .step.bad{color:var(--bad)}
+  .card{margin-top:10px;padding:12px 14px;border-radius:12px;background:#0b1220;border:1px solid #1e3a5f}
+  .card .t{font-weight:600;margin-bottom:6px}
+  .card a.btn,.msg a{direction:ltr;unicode-bidi:isolate}
+  .tr{display:inline-block;margin-top:8px;font-size:12px;color:var(--muted);cursor:pointer;border:0;background:none;font:inherit;font-size:12px}
+  .tr:hover{color:var(--accent)}
+  .card .kv{font-size:13px;color:var(--muted);direction:ltr;text-align:left}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .btn{padding:8px 14px;border-radius:9px;border:0;background:var(--accent);color:#04263a;font-weight:600;cursor:pointer;text-decoration:none;font:inherit;font-size:13.5px}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  .pw{font-family:Consolas,monospace;background:#111a2e;padding:6px 10px;border-radius:8px;direction:ltr;color:var(--gold)}
+  form{display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--line);background:var(--panel)}
+  textarea{flex:1;resize:none;height:52px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
+  textarea:focus{outline:1px solid var(--accent)}
+  .typing{color:var(--muted);font-size:13px;padding:0 26px 10px}
+  #setup{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9}
+  #setup .box{width:min(520px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px}
+  #setup input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);direction:ltr;margin:12px 0}
+  #setup ol{color:var(--muted);line-height:1.9;padding-inline-start:20px}
+  .err{color:var(--bad);font-size:13px}
+  @media (max-width:820px){aside{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">&#128274;</div>
+  <div>
+    <h1 data-i="title">BES AI · مساعد الشهادات</h1>
+    <div class="sub" id="sub">Certification Authority assistant</div>
+  </div>
+  <div class="pill">
+    <span class="tag secure" id="tHost">&#128274; HTTPS</span>
+    <span class="tag" id="tCa">CA</span>
+    <span class="tag" id="tUser">user</span>
+    <button class="tag langbtn" id="lang" title="Translate / ترجمة">&#127760; English</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <h3 data-i="try">جرّب</h3>
+    <div id="quick"></div>
+    <h3 data-i="links">روابط</h3>
+    <div class="side-links">
+      <a href="/ca.cer" data-i="dlca">&#11015; تنزيل شهادة الـ Root CA</a>
+      <a href="#" id="reset" data-i="newchat">&#8635; محادثة جديدة</a>
+      <a href="#" id="openSetup" data-i="keylink">&#9881; مفتاح Gemini API</a>
+    </div>
+  </aside>
+  <section class="chat">
+    <div id="log"></div>
+    <div class="typing" id="typing" hidden data-i="working">&#9203; جاري التنفيذ على السيرفر…</div>
+    <form id="f">
+      <textarea id="m" placeholder="اكتب طلبك… مثال: أضف موقع news وخليه https" dir="auto"></textarea>
+      <button class="btn" id="send" data-i="send">إرسال</button>
+    </form>
+  </section>
+</main>
+
+<div id="setup"><div class="box">
+  <h2 style="margin-top:0" data-i="setupTitle">ربط الذكاء الاصطناعي (Gemini)</h2>
+  <ol>
+    <li data-i="s1">افتح <b>aistudio.google.com/apikey</b> من أي جهاز</li>
+    <li data-i="s2">اضغط <b>Create API key</b> وانسخ المفتاح</li>
+    <li data-i="s3">الصقه هون. بيتخزن مشفّر على السيرفر (DPAPI)</li>
+  </ol>
+  <input id="key" type="password" placeholder="AIza..." autocomplete="off">
+  <div class="row"><button class="btn" id="saveKey" data-i="save">حفظ</button><button class="btn ghost" id="closeSetup" data-i="close">إغلاق</button><span class="err" id="keyErr"></span></div>
+</div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const log = $('#log');
+let session = sessionStorage.getItem('besSession') || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+try { sessionStorage.setItem('besSession', session); } catch (e) {}
+
+let lang = localStorage.getItem('besLang') || 'ar';
+const T = {
+  ar: { title:'BES AI · مساعد الشهادات', try:'جرّب', links:'روابط', dlca:'⬇ تنزيل شهادة الـ Root CA', newchat:'↻ محادثة جديدة',
+        keylink:'⚙ مفتاح Gemini API', working:'⏳ جاري التنفيذ على السيرفر…', send:'إرسال', save:'حفظ', close:'إغلاق',
+        setupTitle:'ربط الذكاء الاصطناعي (Gemini)', s1:'افتح <b>aistudio.google.com/apikey</b> من أي جهاز',
+        s2:'اضغط <b>Create API key</b> وانسخ المفتاح', s3:'الصقه هون. بيتخزن مشفّر على السيرفر (DPAPI)',
+        ph:'اكتب طلبك… مثال: أضف موقع news وخليه https', other:'🌐 English', download:'تنزيل PFX', pw:'كلمة سر الملف:', copy:'نسخ',
+        err:'تعذر الاتصال بالسيرفر.',
+        hello:'أهلًا! أنا مساعد الشهادات لدومين **{D}**. بقدر:\n- أعمل شهادات **User** و **Computer** و **SSL** من الـ CA\n- أضيف موقع أو صفحة وأخليهم **HTTPS** تلقائيًا (DNS + شهادة + IIS)\n- أعرض أو ألغي الشهادات\nاكتب طلبك أو جرّب من القائمة.' },
+  en: { title:'BES AI · Certificate Assistant', try:'Try', links:'Links', dlca:'⬇ Download Root CA certificate', newchat:'↻ New chat',
+        keylink:'⚙ Gemini API key', working:'⏳ Working on the server…', send:'Send', save:'Save', close:'Close',
+        setupTitle:'Connect the AI (Gemini)', s1:'Open <b>aistudio.google.com/apikey</b> on any device',
+        s2:'Click <b>Create API key</b> and copy it', s3:'Paste it here. It is stored encrypted on the server (DPAPI)',
+        ph:'Type a request… e.g. add a site called news and make it https', other:'🌐 العربية', download:'Download PFX', pw:'File password:', copy:'Copy',
+        err:'Could not reach the server.',
+        hello:'Hi! I am the certificate assistant for **{D}**. I can:\n- issue **User**, **Computer** and **SSL** certificates from the CA\n- add a site or page and make it **HTTPS** automatically (DNS + certificate + IIS)\n- list or revoke certificates\nType a request or pick one from the list.' }
+};
+const QUICK = [
+  { ar:['أضف موقع shop وخليه HTTPS','أضف موقع اسمه shop لمتجر إلكتروني وخليه HTTPS'], en:['Add site shop with HTTPS','Add a site called shop for an online store and make it HTTPS'], sub:'DNS + SSL + IIS + redirect' },
+  { ar:['أضف صفحة about لموقع shop','اعمل صفحة about في موقع shop فيها نبذة عن المتجر'], en:['Add an about page to shop','Create an about page on the shop site describing the store'], sub:'HTTPS page' },
+  { ar:['شهادة SSL لـ portal','اعمل شهادة SSL للاسم portal.{D}'], en:['SSL certificate for portal','Issue an SSL certificate for portal.{D}'], sub:'Web Server' },
+  { ar:['شهادة User لـ aali','اعمل شهادة User للمستخدم aali'], en:['User certificate for aali','Issue a user certificate for aali'], sub:'Client Auth · Email · EFS' },
+  { ar:['شهادة Computer','اعرض الأجهزة اللي بالدومين، وبعدين اعمل شهادة Computer للسيرفر'], en:['Computer certificate','List the domain computers, then issue a computer certificate for the server'], sub:'Client + Server Auth' },
+  { ar:['عرض الشهادات المُصدرة','اعرض آخر الشهادات اللي أصدرها الـ CA'], en:['Issued certificates','Show the latest certificates issued by the CA'], sub:'CA database' },
+  { ar:['حالة الـ CA','شو حالة الـ CA والقوالب المنشورة؟'], en:['CA status','What is the CA status and which templates are published?'], sub:'Templates · validity' },
+  { ar:['المواقع على IIS','اعرض المواقع على السيرفر'], en:['IIS sites','List the websites on the server'], sub:'Bindings' }
+];
+const toolNames = {
+  ar: { get_ca_info:'حالة الـ CA', list_certificates:'عرض الشهادات', issue_user_certificate:'شهادة User', issue_computer_certificate:'شهادة Computer',
+        issue_ssl_certificate:'شهادة SSL', create_https_site:'إنشاء موقع HTTPS', add_page:'إضافة صفحة', enable_https_for_site:'تفعيل HTTPS',
+        list_sites:'عرض المواقع', remove_site:'حذف موقع', revoke_certificate:'إلغاء شهادة', list_users:'عرض المستخدمين', list_computers:'عرض الأجهزة' },
+  en: { get_ca_info:'CA status', list_certificates:'List certificates', issue_user_certificate:'User certificate', issue_computer_certificate:'Computer certificate',
+        issue_ssl_certificate:'SSL certificate', create_https_site:'Create HTTPS site', add_page:'Add page', enable_https_for_site:'Enable HTTPS',
+        list_sites:'List sites', remove_site:'Remove site', revoke_certificate:'Revoke certificate', list_users:'List users', list_computers:'List computers' }
+};
+let DOMAIN = 'bes.ad';
+const t = k => String(T[lang][k]).split('{D}').join(DOMAIN);
+function applyLang(){
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i]').forEach(el => { el.innerHTML = t(el.dataset.i); });
+  document.querySelector('#m').placeholder = t('ph');
+  document.querySelector('#lang').textContent = t('other');
+  document.querySelector('#quick').innerHTML = QUICK.map((q, i) => `<button class="q" data-n="${i}">${q[lang][0]}<small>${q.sub}</small></button>`).join('');
+  document.querySelectorAll('#quick .q').forEach(b => b.onclick = () => send(QUICK[b.dataset.n][lang][1].split('{D}').join(DOMAIN)));
+}
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function md(t){
+  let h = esc(t);
+  h = h.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  h = h.replace(/(https:\/\/[a-z0-9.-]+\.bes\.ad[^\s<]*)/gi, '<a href="$1" target="_blank" dir="ltr" style="color:#38bdf8">$1</a>');
+  h = h.replace(/^\s*[-*] (.*)$/gm, '&bull; $1');
+  return h.replace(/\n/g, '<br>');
+}
+function add(cls, html){ const d = document.createElement('div'); d.className = 'msg ' + cls; d.dir = 'auto'; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+
+function render(res){
+  let h = '';
+  if (res.steps && res.steps.length) {
+    h += '<div class="steps">' + res.steps.map(s => `<span class="step ${s.ok ? 'ok' : 'bad'}">${s.ok ? '&#10003;' : '&#10007;'} ${esc(toolNames[lang][s.tool] || s.tool)}</span>`).join('') + '</div>';
+  }
+  h += md(res.reply || '');
+  (res.artifacts || []).forEach((a, i) => {
+    if (a.type === 'download') {
+      h += `<div class="card"><div class="t">&#128273; ${esc(a.name)}</div>
+        <div class="kv">${esc(a.subject || '')}<br>Serial: ${esc(a.serial || '')} · Valid until: ${esc(a.validUntil || '')}</div>
+        <div class="row"><a class="btn" href="${esc(a.url)}">${t('download')}</a>
+        <span>${t('pw')}</span><span class="pw" id="pw${i}">${esc(a.password)}</span>
+        <button class="btn ghost" onclick="navigator.clipboard.writeText(document.getElementById('pw${i}').textContent)">${t('copy')}</button></div></div>`;
+    } else if (a.type === 'link') {
+      h += `<div class="card"><div class="row"><span>&#128274;</span><a class="btn ghost" href="${esc(a.url)}" target="_blank">${esc(a.url)}</a></div></div>`;
+    }
+  });
+  const d = add('bot', h);
+  if (res.reply) {
+    const b = document.createElement('button'); b.className = 'tr';
+    b.textContent = lang === 'ar' ? '🌐 Translate to English' : '🌐 ترجم للعربي';
+    const to = lang === 'ar' ? 'English' : 'Arabic';
+    b.onclick = () => send('Translate your previous answer to ' + to + ' only, without calling any tool:\n\n' + res.reply, true, lang === 'ar' ? 'en' : 'ar');
+    d.appendChild(document.createElement('br')); d.appendChild(b);
+  }
+}
+
+async function send(text, quiet, langOverride){
+  if (!text.trim()) return;
+  if (!quiet) add('user', esc(text).replace(/\n/g, '<br>'));
+  $('#m').value = ''; $('#send').disabled = true; $('#typing').hidden = false;
+  try {
+    const r = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({session, message:text, lang: langOverride || lang})});
+    const j = await r.json();
+    if (j.error) add('bot', '<span class="err">' + esc(j.error) + '</span>'); else render(j);
+  } catch (e) { add('bot', '<span class="err">' + t('err') + '</span>'); }
+  $('#send').disabled = false; $('#typing').hidden = true; $('#m').focus();
+}
+
+$('#f').addEventListener('submit', e => { e.preventDefault(); send($('#m').value); });
+$('#m').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('#m').value); } });
+document.querySelector('#lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('besLang', lang); } catch (e) {} applyLang(); };
+$('#reset').onclick = async e => { e.preventDefault(); await fetch('/api/reset', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({session})}); log.innerHTML = ''; hello(); };
+$('#openSetup').onclick = e => { e.preventDefault(); $('#setup').style.display = 'flex'; };
+$('#closeSetup').onclick = () => $('#setup').style.display = 'none';
+$('#saveKey').onclick = async () => {
+  $('#keyErr').textContent = '…';
+  const r = await fetch('/api/setup', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({key: $('#key').value})});
+  const j = await r.json();
+  if (j.ok) { $('#setup').style.display = 'none'; $('#key').value = ''; $('#keyErr').textContent = ''; status(); }
+  else $('#keyErr').textContent = j.error || 'خطأ';
+};
+
+function hello(){ add('bot', md(t('hello'))); }
+async function status(){
+  try {
+    const s = await (await fetch('/api/status')).json();
+    $('#tHost').innerHTML = '&#128274; https://' + esc(s.host);
+    $('#tCa').textContent = 'CA: ' + s.ca;
+    $('#tUser').textContent = s.user || '';
+    if (s.domain) { DOMAIN = s.domain; applyLang(); }
+    $('#sub').textContent = 'Domain ' + s.domain + (s.model ? ' · ' + s.model : '');
+    if (!s.configured) $('#setup').style.display = 'flex';
+  } catch (e) {}
+}
+applyLang(); status().then(hello);
+</script>
+</body>
+</html>
